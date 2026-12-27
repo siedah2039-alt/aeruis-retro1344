@@ -1,4 +1,4 @@
-const CACHE_NAME = "aeruis-retro-v2";
+const CACHE_NAME = "aeruis-retro-lite-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
