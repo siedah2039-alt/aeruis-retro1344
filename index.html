@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AERUIS Retro</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0d0f14;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #161922;
+      border-bottom: 1px solid #262b3a;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #232838;
+      color: #cbd5e1;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    select, button, label.btn {
+      background: #222736;
+      color: #fff;
+      border: 1px solid #353c52;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    input[type="file"] { display: none; }
+    .stage {
+      width: 100%;
+      height: calc(100% - 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+    .hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: #0d0f14;
+      z-index: 2;
+    }
+    .hint.hidden { display: none; }
+    .meta { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span>AERUIS Retro</span>
+      <span id="netStatus" class="status">جاري الفحص...</span>
+    </div>
+    <div class="controls">
+      <select id="coreSelect" title="اختر النظام">
+        <option value="nes">NES</option>
+        <option value="snes">SNES</option>
+        <option value="gba">GBA</option>
+        <option value="gbc">GBC</option>
+        <option value="gb">GB</option>
+        <option value="n64">N64</option>
+        <option value="nds">NDS</option>
+        <option value="segaMD">Genesis / MD</option>
+        <option value="psx">PS1</option>
+      </select>
+      <label class="btn" for="romInput">اختيار ROM</label>
+      <input id="romInput" type="file" accept=".nes,.sfc,.smc,.gba,.gbc,.gb,.z64,.n64,.v64,.nds,.md,.bin,.cue,.chd,.zip" />
+      <button id="startBtn" class="primary" type="button">تشغيل</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="hintBox" class="hint">
+      <strong>اختر ملف اللعبة (ROM) ثم اضغط تشغيل</strong>
+      <div class="meta">أول مرة تحتاج نت لتحميل الكور، وبعدها الملفات بتتخزن للكاش وتشتغل أوفلاين.</div>
+      <div id="fileInfo" class="meta">لم يتم اختيار ملف بعد</div>
+    </div>
+    <div id="game"></div>
+  </div>
+
+  <script>
+    const CDN_BASE = "https://cdn.emulatorjs.org/stable/data/";
+    const romInput = document.getElementById("romInput");
+    const coreSelect = document.getElementById("coreSelect");
+    const startBtn = document.getElementById("startBtn");
+    const hintBox = document.getElementById("hintBox");
+    const fileInfo = document.getElementById("fileInfo");
+    const netStatus = document.getElementById("netStatus");
+
+    let selectedRomUrl = null;
+    let selectedRomName = "";
+
+    function updateNetStatus() {
+      const online = navigator.onLine;
+      netStatus.textContent = online ? "متصل (كاش أوفلاين جاهز)" : "أوفلاين (من الكاش)";
+    }
+    window.addEventListener("online", updateNetStatus);
+    window.addEventListener("offline", updateNetStatus);
+    updateNetStatus();
+
+    const extToCore = {
+      nes: "nes", sfc: "snes", smc: "snes", gba: "gba",
+      gbc: "gbc", gb: "gb", z64: "n64", n64: "n64", v64: "n64",
+      nds: "nds", md: "segaMD", bin: "psx", cue: "psx", chd: "psx"
+    };
+
+    romInput.addEventListener("change", () => {
+      const file = romInput.files && romInput.files[0];
+      if (!file) return;
+      if (selectedRomUrl) URL.revokeObjectURL(selectedRomUrl);
+      selectedRomUrl = URL.createObjectURL(file);
+      selectedRomName = file.name;
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (extToCore[ext]) coreSelect.value = extToCore[ext];
+      fileInfo.textContent = `الملف: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
+    });
+
+    function mountEmulator() {
+      if (!selectedRomUrl) {
+        alert("اختر ملف ROM أولًا.");
+        return;
+      }
+
+      hintBox.classList.add("hidden");
+      document.getElementById("game").innerHTML = '<div id="ejsBox"></div>';
+
+      window.EJS_player = "#ejsBox";
+      window.EJS_core = coreSelect.value;
+      window.EJS_gameName = selectedRomName;
+      window.EJS_gameUrl = selectedRomUrl;
+      window.EJS_pathtodata = CDN_BASE;
+      window.EJS_startOnLoaded = true;
+      window.EJS_cacheLimit = 0;
+
+      window.EJS_Buttons = {
+        playPause: true,
+        restart: true,
+        mute: true,
+        settings: true,
+        fullscreen: true,
+        saveState: true,
+        loadState: true,
+        screenRecord: false,
+        gamepad: true,
+        cheat: false,
+        volume: true,
+        saveSavFiles: true,
+        loadSavFiles: true,
+        quickSave: true,
+        quickLoad: true
+      };
+
+      const oldScript = document.getElementById("ejs-loader");
+      if (oldScript) oldScript.remove();
+
+      const script = document.createElement("script");
+      script.id = "ejs-loader";
+      script.src = CDN_BASE + "loader.js";
+      script.async = true;
+      document.body.appendChild(script);
+    }
+
+    startBtn.addEventListener("click", mountEmulator);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => reg.update())
+          .catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
