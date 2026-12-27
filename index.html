@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AERUIS Retro</title>
+  <title>AERUIS Retro Lite</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -11,7 +11,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #0d0f14;
+      background: #0b0d12;
       color: #f3f4f6;
       font-family: system-ui, -apple-system, sans-serif;
       overflow: hidden;
@@ -19,58 +19,62 @@
     .topbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
-      background: #161922;
-      border-bottom: 1px solid #262b3a;
+      padding: 8px 10px;
+      background: #141821;
+      border-bottom: 1px solid #252b3b;
     }
     .brand {
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .status {
-      font-size: 12px;
-      padding: 3px 8px;
+      font-size: 11px;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: #232838;
+      background: #222838;
       color: #cbd5e1;
     }
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
     select, button, label.btn {
-      background: #222736;
+      background: #1f2534;
       color: #fff;
-      border: 1px solid #353c52;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 13px;
+      border: 1px solid #343d54;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
       cursor: pointer;
     }
     button.primary {
-      background: #2563eb;
+      background: #1d4ed8;
       border-color: #3b82f6;
     }
     input[type="file"] { display: none; }
     .stage {
       width: 100%;
-      height: calc(100% - 56px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      height: calc(100% - 50px);
       position: relative;
+      background: #000;
     }
     #game {
       width: 100%;
       height: 100%;
+    }
+    /* تخفيف الضغط البصري على المعالج والـ GPU */
+    #game canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      transform: translateZ(0);
     }
     .hint {
       position: absolute;
@@ -79,10 +83,10 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 20px;
+      gap: 8px;
+      padding: 16px;
       text-align: center;
-      background: #0d0f14;
+      background: #0b0d12;
       z-index: 2;
     }
     .hint.hidden { display: none; }
@@ -92,22 +96,29 @@
 <body>
   <div class="topbar">
     <div class="brand">
-      <span>AERUIS Retro</span>
+      <span>AERUIS Lite</span>
       <span id="netStatus" class="status">جاري الفحص...</span>
     </div>
     <div class="controls">
       <select id="coreSelect" title="اختر النظام">
-        <option value="nes">NES</option>
-        <option value="snes">SNES</option>
-        <option value="gba">GBA</option>
-        <option value="gbc">GBC</option>
+        <option value="nes">NES (الأخف)</option>
         <option value="gb">GB</option>
-        <option value="n64">N64</option>
+        <option value="gbc">GBC</option>
+        <option value="gba">GBA</option>
+        <option value="snes">SNES</option>
+        <option value="segaMD">Genesis</option>
         <option value="nds">NDS</option>
-        <option value="segaMD">Genesis / MD</option>
+        <option value="n64">N64</option>
         <option value="psx">PS1</option>
       </select>
-      <label class="btn" for="romInput">اختيار ROM</label>
+
+      <select id="audioMode" title="جودة الصوت">
+        <option value="low">صوت خفيف (موصى به)</option>
+        <option value="mute">بدون صوت (أقصى سرعة)</option>
+        <option value="normal">صوت عادي</option>
+      </select>
+
+      <label class="btn" for="romInput">ROM</label>
       <input id="romInput" type="file" accept=".nes,.sfc,.smc,.gba,.gbc,.gb,.z64,.n64,.v64,.nds,.md,.bin,.cue,.chd,.zip" />
       <button id="startBtn" class="primary" type="button">تشغيل</button>
     </div>
@@ -115,8 +126,8 @@
 
   <div class="stage">
     <div id="hintBox" class="hint">
-      <strong>اختر ملف اللعبة (ROM) ثم اضغط تشغيل</strong>
-      <div class="meta">أول مرة تحتاج نت لتحميل الكور، وبعدها الملفات بتتخزن للكاش وتشتغل أوفلاين.</div>
+      <strong>وضع الأجهزة الضعيفة مفعّل</strong>
+      <div class="meta">لو التقطيع مستمر على NES/SNES، اختر "بدون صوت" أو قلل دقة العرض من إعدادات المحاكي.</div>
       <div id="fileInfo" class="meta">لم يتم اختيار ملف بعد</div>
     </div>
     <div id="game"></div>
@@ -126,6 +137,7 @@
     const CDN_BASE = "https://cdn.emulatorjs.org/stable/data/";
     const romInput = document.getElementById("romInput");
     const coreSelect = document.getElementById("coreSelect");
+    const audioMode = document.getElementById("audioMode");
     const startBtn = document.getElementById("startBtn");
     const hintBox = document.getElementById("hintBox");
     const fileInfo = document.getElementById("fileInfo");
@@ -135,17 +147,16 @@
     let selectedRomName = "";
 
     function updateNetStatus() {
-      const online = navigator.onLine;
-      netStatus.textContent = online ? "متصل (كاش أوفلاين جاهز)" : "أوفلاين (من الكاش)";
+      netStatus.textContent = navigator.onLine ? "متصل (كاش)" : "أوفلاين";
     }
     window.addEventListener("online", updateNetStatus);
     window.addEventListener("offline", updateNetStatus);
     updateNetStatus();
 
     const extToCore = {
-      nes: "nes", sfc: "snes", smc: "snes", gba: "gba",
-      gbc: "gbc", gb: "gb", z64: "n64", n64: "n64", v64: "n64",
-      nds: "nds", md: "segaMD", bin: "psx", cue: "psx", chd: "psx"
+      nes: "nes", gb: "gb", gbc: "gbc", gba: "gba",
+      sfc: "snes", smc: "snes", md: "segaMD", nds: "nds",
+      z64: "n64", n64: "n64", v64: "n64", bin: "psx", cue: "psx", chd: "psx"
     };
 
     romInput.addEventListener("change", () => {
@@ -156,7 +167,7 @@
       selectedRomName = file.name;
       const ext = file.name.split(".").pop().toLowerCase();
       if (extToCore[ext]) coreSelect.value = extToCore[ext];
-      fileInfo.textContent = `الملف: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
+      fileInfo.textContent = `${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
     });
 
     function mountEmulator() {
@@ -168,6 +179,8 @@
       hintBox.classList.add("hidden");
       document.getElementById("game").innerHTML = '<div id="ejsBox"></div>';
 
+      const mode = audioMode.value;
+
       window.EJS_player = "#ejsBox";
       window.EJS_core = coreSelect.value;
       window.EJS_gameName = selectedRomName;
@@ -175,13 +188,27 @@
       window.EJS_pathtodata = CDN_BASE;
       window.EJS_startOnLoaded = true;
       window.EJS_cacheLimit = 0;
+      window.EJS_threads = false;
+      window.EJS_volume = mode === "mute" ? 0 : (mode === "low" ? 0.45 : 0.85);
+
+      window.EJS_defaultOptions = {
+        "shader": "Disabled",
+        "video_filter": "none",
+        "bilinear_filtering": "disabled",
+        "vsync": "disabled",
+        "frameskip": "1",
+        "audio_latency": mode === "low" ? "128" : "64",
+        "audio_resampler": "linear",
+        "rewind": "disabled",
+        "run_ahead": "disabled"
+      };
 
       window.EJS_Buttons = {
         playPause: true,
         restart: true,
         mute: true,
         settings: true,
-        fullscreen: true,
+        fullscreen: false,
         saveState: true,
         loadState: true,
         screenRecord: false,
