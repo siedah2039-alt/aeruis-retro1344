@@ -5,158 +5,300 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AERUIS Retro Lite</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg: #0a0c10;
+      --panel: #131720;
+      --border: #232a3b;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #0b0d12;
-      color: #f3f4f6;
-      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       overflow: hidden;
     }
-    .topbar {
+
+    .app {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    .header {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      background: #141821;
-      border-bottom: 1px solid #252b3b;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
     }
+
     .brand {
-      font-weight: 700;
-      font-size: 14px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.4px;
     }
-    .status {
+
+    .badge {
       font-size: 11px;
-      padding: 2px 7px;
+      font-weight: 600;
+      padding: 3px 8px;
       border-radius: 999px;
-      background: #222838;
-      color: #cbd5e1;
+      background: #1d2433;
+      color: var(--ok);
+      border: 1px solid #2b354b;
     }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    select, button, label.btn {
-      background: #1f2534;
-      color: #fff;
-      border: 1px solid #343d54;
-      border-radius: 7px;
-      padding: 6px 9px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    button.primary {
-      background: #1d4ed8;
-      border-color: #3b82f6;
-    }
-    input[type="file"] { display: none; }
-    .stage {
-      width: 100%;
-      height: calc(100% - 50px);
+    .badge.offline { color: var(--warn); }
+
+    .screen {
+      flex: 1;
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       background: #000;
+      overflow: hidden;
     }
+
     #game {
       width: 100%;
       height: 100%;
     }
-    /* تخفيف الضغط البصري على المعالج والـ GPU */
+
+    /* أخف وضع رسم ممكن للمتصفح */
     #game canvas {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       transform: translateZ(0);
     }
-    .hint {
+
+    .launcher {
       position: absolute;
       inset: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
       padding: 16px;
-      text-align: center;
-      background: #0b0d12;
-      z-index: 2;
+      background: radial-gradient(circle at top, #151b29 0%, #0a0c10 70%);
+      z-index: 5;
+      overflow-y: auto;
     }
-    .hint.hidden { display: none; }
-    .meta { font-size: 12px; color: #94a3b8; }
+    .launcher.hidden { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    .sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    select, button, .file-btn {
+      width: 100%;
+      background: #1b2230;
+      color: var(--text);
+      border: 1px solid #2e384f;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    select { text-align: right; }
+
+    .file-btn {
+      display: block;
+      border-style: dashed;
+      border-color: #3b4b6b;
+      background: #141a26;
+      font-weight: 600;
+    }
+
+    .file-info {
+      font-size: 12px;
+      color: #cbd5e1;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .n64-warn {
+      display: none;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .n64-warn.show { display: block; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 700;
+      padding: 12px;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+
+    .back-btn {
+      display: none;
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .back-btn.show { display: inline-block; }
+
+    input[type="file"] { display: none; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">
-      <span>AERUIS Lite</span>
-      <span id="netStatus" class="status">جاري الفحص...</span>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <span>AERUIS Lite</span>
+        <span id="netStatus" class="badge">فحص...</span>
+      </div>
+      <button id="backBtn" class="back-btn" type="button">تغيير اللعبة</button>
     </div>
-    <div class="controls">
-      <select id="coreSelect" title="اختر النظام">
-        <option value="nes">NES (الأخف)</option>
-        <option value="gb">GB</option>
-        <option value="gbc">GBC</option>
-        <option value="gba">GBA</option>
-        <option value="snes">SNES</option>
-        <option value="segaMD">Genesis</option>
-        <option value="nds">NDS</option>
-        <option value="n64">N64</option>
-        <option value="psx">PS1</option>
-      </select>
 
-      <select id="audioMode" title="جودة الصوت">
-        <option value="low">صوت خفيف (موصى به)</option>
-        <option value="mute">بدون صوت (أقصى سرعة)</option>
-        <option value="normal">صوت عادي</option>
-      </select>
+    <div class="screen">
+      <div id="launcher" class="launcher">
+        <div class="card">
+          <h1>تشغيل الألعاب — وضع خفيف</h1>
+          <p class="sub">واجهة مبسطة للأجهزة الضعيفة مع كاش أوفلاين بعد أول تحميل للكور.</p>
 
-      <label class="btn" for="romInput">ROM</label>
-      <input id="romInput" type="file" accept=".nes,.sfc,.smc,.gba,.gbc,.gb,.z64,.n64,.v64,.nds,.md,.bin,.cue,.chd,.zip" />
-      <button id="startBtn" class="primary" type="button">تشغيل</button>
+          <div class="grid">
+            <div class="field">
+              <label for="coreSelect">النظام</label>
+              <select id="coreSelect">
+                <option value="nes">NES (الأخف)</option>
+                <option value="gb">GB</option>
+                <option value="gbc">GBC</option>
+                <option value="gba">GBA</option>
+                <option value="snes">SNES</option>
+                <option value="segaMD">Sega Genesis</option>
+                <option value="n64">N64 (تقيل)</option>
+                <option value="nds">NDS (تقيل)</option>
+                <option value="psx">PS1 (تقيل)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="perfMode">وضع الأداء</label>
+              <select id="perfMode">
+                <option value="turbo">أداء فائق (بدون صوت)</option>
+                <option value="low" selected>خفيف (صوت متقطع أقل)</option>
+                <option value="normal">عادي</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="n64Warn" class="n64-warn">
+            <strong>ملاحظة للـ N64 (ماريو 64 / زيلدا):</strong> محاكي الويب تقيل على الأجهزة الضعيفة. تم تفعيل تخطي الإطارات وإيقاف الفلاتر تلقائيًا؛ لأفضل سرعة اختار <strong>أداء فائق (بدون صوت)</strong>.
+          </div>
+
+          <label class="file-btn" for="romInput">اضغط لاختيار ملف اللعبة (ROM)</label>
+          <input id="romInput" type="file" accept=".nes,.sfc,.smc,.gba,.gbc,.gb,.z64,.n64,.v64,.nds,.md,.bin,.cue,.chd,.zip" />
+          <div id="fileInfo" class="file-info">لم يتم اختيار ملف بعد</div>
+
+          <button id="startBtn" class="primary" type="button">تشغيل الآن</button>
+        </div>
+      </div>
+
+      <div id="game"></div>
     </div>
-  </div>
-
-  <div class="stage">
-    <div id="hintBox" class="hint">
-      <strong>وضع الأجهزة الضعيفة مفعّل</strong>
-      <div class="meta">لو التقطيع مستمر على NES/SNES، اختر "بدون صوت" أو قلل دقة العرض من إعدادات المحاكي.</div>
-      <div id="fileInfo" class="meta">لم يتم اختيار ملف بعد</div>
-    </div>
-    <div id="game"></div>
   </div>
 
   <script>
     const CDN_BASE = "https://cdn.emulatorjs.org/stable/data/";
-    const romInput = document.getElementById("romInput");
     const coreSelect = document.getElementById("coreSelect");
-    const audioMode = document.getElementById("audioMode");
-    const startBtn = document.getElementById("startBtn");
-    const hintBox = document.getElementById("hintBox");
+    const perfMode = document.getElementById("perfMode");
+    const romInput = document.getElementById("romInput");
     const fileInfo = document.getElementById("fileInfo");
+    const startBtn = document.getElementById("startBtn");
+    const backBtn = document.getElementById("backBtn");
+    const launcher = document.getElementById("launcher");
     const netStatus = document.getElementById("netStatus");
+    const n64Warn = document.getElementById("n64Warn");
 
     let selectedRomUrl = null;
     let selectedRomName = "";
 
     function updateNetStatus() {
-      netStatus.textContent = navigator.onLine ? "متصل (كاش)" : "أوفلاين";
+      const online = navigator.onLine;
+      netStatus.textContent = online ? "متصل" : "أوفلاين";
+      netStatus.classList.toggle("offline", !online);
     }
     window.addEventListener("online", updateNetStatus);
     window.addEventListener("offline", updateNetStatus);
     updateNetStatus();
 
+    function checkN64Warning() {
+      n64Warn.classList.toggle("show", coreSelect.value === "n64");
+    }
+    coreSelect.addEventListener("change", checkN64Warning);
+    checkN64Warning();
+
     const extToCore = {
       nes: "nes", gb: "gb", gbc: "gbc", gba: "gba",
       sfc: "snes", smc: "snes", md: "segaMD", nds: "nds",
-      z64: "n64", n64: "n64", v64: "n64", bin: "psx", cue: "psx", chd: "psx"
+      z64: "n64", n64: "n64", v64: "n64",
+      bin: "psx", cue: "psx", chd: "psx"
     };
 
     romInput.addEventListener("change", () => {
@@ -166,7 +308,13 @@
       selectedRomUrl = URL.createObjectURL(file);
       selectedRomName = file.name;
       const ext = file.name.split(".").pop().toLowerCase();
-      if (extToCore[ext]) coreSelect.value = extToCore[ext];
+      if (extToCore[ext]) {
+        coreSelect.value = extToCore[ext];
+        checkN64Warning();
+        if (extToCore[ext] === "n64") {
+          perfMode.value = "turbo";
+        }
+      }
       fileInfo.textContent = `${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
     });
 
@@ -176,10 +324,12 @@
         return;
       }
 
-      hintBox.classList.add("hidden");
-      document.getElementById("game").innerHTML = '<div id="ejsBox"></div>';
+      const mode = perfMode.value;
+      const isN64 = coreSelect.value === "n64";
 
-      const mode = audioMode.value;
+      launcher.classList.add("hidden");
+      backBtn.classList.add("show");
+      document.getElementById("game").innerHTML = '<div id="ejsBox"></div>';
 
       window.EJS_player = "#ejsBox";
       window.EJS_core = coreSelect.value;
@@ -189,18 +339,21 @@
       window.EJS_startOnLoaded = true;
       window.EJS_cacheLimit = 0;
       window.EJS_threads = false;
-      window.EJS_volume = mode === "mute" ? 0 : (mode === "low" ? 0.45 : 0.85);
+      window.EJS_volume = mode === "turbo" ? 0 : (mode === "low" ? 0.35 : 0.8);
 
       window.EJS_defaultOptions = {
         "shader": "Disabled",
         "video_filter": "none",
         "bilinear_filtering": "disabled",
         "vsync": "disabled",
-        "frameskip": "1",
-        "audio_latency": mode === "low" ? "128" : "64",
+        "frameskip": isN64 ? "2" : "1",
+        "audio_latency": mode === "low" ? "192" : "128",
         "audio_resampler": "linear",
         "rewind": "disabled",
-        "run_ahead": "disabled"
+        "run_ahead": "disabled",
+        "parallel-n64-cpucore": "pure_interpreter",
+        "mupen64plus-rdp-plugin": "angrylion",
+        "mupen64plus-43screensize": "320x240"
       };
 
       window.EJS_Buttons = {
@@ -232,6 +385,10 @@
     }
 
     startBtn.addEventListener("click", mountEmulator);
+
+    backBtn.addEventListener("click", () => {
+      location.reload();
+    });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
